@@ -24,10 +24,23 @@ bld/
 *.userprefs
 .idea/
 
-# Test, Coverage & Video Demo artifacts
+# Test, Coverage, Slide working assets & Video Demo artifacts
 TestResults/
 coverage-report/
 video-output/
+slides/preview/
+slides/_extracted_brand/
+Slide RADIUS.pptx
+Slide  RADIUS.pptx
+Slide_ChuyenDe10_xUnit_Nhom3.pptx
+test1.png
+test2.png
+001.mp4
+002.mp4
+003.mp4
+004.mp4
+005.mp4
+006.mp4
 *.trx
 *.coverage
 *.coveragexml
