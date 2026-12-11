@@ -1,5 +1,5 @@
-# TÀI LIỆU HƯỚNG DẪN THỰC HÀNH
-## KIỂM THỬ PHẦN MỀM: UNIT TEST TRONG C# / .NET 10 VỚI XUNIT
+# CẨM NANG THỰC CHIẾN & HƯỚNG DẪN THỰC HÀNH
+## UNIT TEST TRONG C# / .NET 10 VỚI XUNIT CHO ĐỒ ÁN PHẦN MỀM
 
 ---
 
@@ -32,6 +32,8 @@
 5. [Phần 5 — Cô lập phụ thuộc (Mocking) bằng `NSubstitute`](#phần-5--cô-lập-phụ-thuộc-mocking-bằng-nsubstitute)
 6. [Phần 6 — Đo Code Coverage & Tự động hóa CI trên GitHub Actions](#phần-6--đo-code-coverage--tự-động-hóa-ci-trên-github-actions)
 7. [Phần 7 — Case Study thực tế từ đồ án `AiApiCostManager`](#phần-7--case-study-thực-tế-từ-đồ-án-aiapicostmanager)
+8. [Phần 8 — Cẩm nang 4 bước đưa Unit Test vào một đồ án WinForms bất kỳ (trong 15 phút)](#phần-8--cẩm-nang-4-bước-đưa-unit-test-vào-một-đồ-án-winforms-bất-kỳ-trong-15-phút)
+9. [Phần 9 — Phiếu Tự Kiểm Đánh giá Chất lượng Kiểm thử cho Nhóm Đồ án (QA Readiness Scorecard)](#phần-9--phiếu-tự-kiểm-đánh-giá-chất-lượng-kiểm-thử-cho-nhóm-đồ-án-qa-readiness-scorecard)
 
 ---
 
@@ -497,13 +499,155 @@ Từ nền tảng kỹ thuật trong kho demo này, Nhóm 3 đã áp dụng xUni
 
 ### 7.2. 03 lỗi ẩn thực tế đã được xUnit "bắt sống" trước khi phát hành
 
-| STT | Lỗi thực tế được phát hiện | Nguyên nhân gốc & Rủi ro nếu lọt ra sản phẩm | Cách xUnit phát hiện sớm |
+| STT | Lỗi thực tế được phát hiện | Cơ chế gây lỗi & Rủi ro sản phẩm | Cách xUnit phát hiện & Khắc phục chuẩn |
 | :-: | :--- | :--- | :--- |
-| **1** | **SQL Zero-Width Unicode bypass** | Chuỗi đầu vào chèn các ký tự vô hình Zero-Width (`\u200B`, `\u200C`, `\u200D`, `\uFEFF`) vào giữa từ khóa nguy hiểm khiến biểu thức chính quy lọc chuỗi bị vượt qua. | Bộ `[Theory]` với dữ liệu Unicode biên chứng minh bộ kiểm tra bỏ sót chuỗi có Zero-Width; nhóm bổ sung bước chuẩn hóa loại bỏ ký tự định dạng Unicode trước khi đối chiếu. |
-| **2** | **Null-byte (`\0`) trong PBKDF2** | Mật khẩu chứa ký tự kết thúc chuỗi `\0` có thể bị cắt ngắn bất thường khi tương tác với lớp mã hóa/bảo mật, làm suy yếu entropy dẫn xuất khóa PBKDF2. | Kịch bản kiểm thử biên truyền chuỗi `"Abcd1234\0"` (được tái hiện ngay trong `PasswordPolicyValidator` của bộ demo) giúp chặn triệt để ký tự `\0` ngay từ tầng kiểm duyệt mật khẩu. |
-| **3** | **Lỗi điều kiện `Timeout.InfiniteTimeSpan` ở Timer tự xóa Clipboard 30s** | Tính năng sao chép API Key có bộ đếm tự xóa Clipboard sau 30 giây (`dueTime = 30s`, `period = Timeout.InfiniteTimeSpan`). Điều kiện đặt lại / dừng Timer sai lệch khiến lịch tự xóa bị bỏ qua hoặc lặp bất thường khi người dùng sao chép nhiều lần liên tiếp. | Viết Unit Test cô lập lịch trình Timer kiểm chứng tham số `Timeout.InfiniteTimeSpan` và hành vi reset chu kỳ 30s, phát hiện lỗi điều kiện ngay trên máy phát triển mà không phải ngồi chờ thủ công 30 giây mỗi lần thử. |
+| **1** | **SQL Server Zero-Width Unicode Collation Bypass** | Chuỗi tên đăng nhập có chèn ký tự vô hình Zero-Width (`\u200B`) hoặc emoji bị SQL Server Collation bỏ qua khi so khớp, dẫn tới khớp nhầm dòng tài khoản `admin`. | Bộ `[Theory]` fuzzing Unicode bắt sống lỗ hổng này → khắc phục bằng kiểm tra ký tự điều khiển/vô hình + đối chiếu chặt `StringComparison.OrdinalIgnoreCase` ở tầng C#. |
+| **2** | **Ký tự Null-byte (`\0`) trong hàm băm PBKDF2** | Chuỗi mật khẩu chứa ký tự `\0` có nguy cơ làm lệch xử lý chuỗi ở biên mã hóa và làm suy yếu độ an toàn dẫn xuất khóa PBKDF2. | Bài test biên `"Abcd1234\0"` (tái hiện trong `PasswordPolicyValidator`) bắt lỗi ngay → chặn triệt để `\0` từ cổng kiểm duyệt mật khẩu và dùng `Encoding.UTF8.GetBytes` nhất quán. |
+| **3** | **Lỗi điều kiện `Timeout.InfiniteTimeSpan` ở Timer tự xóa Clipboard 30s** | Do hằng `Timeout.InfiniteTimeSpan` có giá trị **`-1ms`**, điều kiện kiểm tra `effectiveDelay < Timeout.InfiniteTimeSpan` luôn trả về `false` — khiến bộ đếm tự xóa API Key khỏi Clipboard sau 30 giây **không bao giờ được kích hoạt**. | Unit Test cô lập Timer phát hiện ngay trong vài mili-giây → sửa chuẩn thành `effectiveDelay > TimeSpan.Zero && effectiveDelay != Timeout.InfiniteTimeSpan`. |
 
-### 7.3. Tổng kết bài học thực hành cho nhóm sinh viên
-1. **Tách logic khỏi UI ngay từ ngày đầu:** Mọi công thức và quy tắc nghiệp vụ đặt trong `*.Core` sẽ dễ kiểm thử gấp nhiều lần so với đặt trong Form sự kiện.
-2. **Đừng bỏ qua giá trị biên:** Sai một dấu `>=` thành `>` hoặc quên `\0` thường không lộ khi bấm chạy thử vài trường hợp thông thường, nhưng `[Theory]` với `[InlineData]` / `[MemberData]` bắt lỗi chỉ trong vài mili-giây.
-3. **Kết hợp Unit Test cục bộ với GitHub Actions CI:** Giúp cả 4 thành viên tự tin gộp code mà không lo vô tình làm hỏng tính năng của đồng đội.
+---
+
+## Phần 8 — Cẩm nang 4 bước đưa Unit Test vào một đồ án WinForms bất kỳ (trong 15 phút)
+
+Phần này được thiết kế như tài liệu thực chiến giúp **bất kỳ nhóm sinh viên nào trong lớp** (Quản lý Bán hàng, Thư viện, Điểm sinh viên, Khách sạn, Phòng khám, Nhân sự...) đều có thể áp dụng ngay xUnit vào đồ án Windows của mình chỉ trong 15 phút.
+
+### 8.1. Bước 1 — Nhận diện vùng cần test (Ma trận NÊN vs KHÔNG NÊN)
+
+Không phải dòng code nào cũng cần viết Unit Test. Bí quyết để ít tốn công nhưng bắt được nhiều lỗi nhất là tập trung 100% nguồn lực vào **vùng có quy tắc nghiệp vụ và rủi ro tính toán**:
+
+| Tiêu chí | NÊN viết Unit Test (Ưu tiên cao) | KHÔNG nên viết Unit Test (Tránh lãng phí) |
+| :--- | :--- | :--- |
+| **Nghiệp vụ tính toán** | Công thức tính tiền, thuế VAT, chiết khấu, tính điểm GPA, tiền lương, tiền phạt quá hạn, làm tròn `decimal`. | Vị trí tọa độ nút (`Location`, `Size`), màu sắc Control (`BackColor`), font chữ WinForms. |
+| **Kiểm duyệt & Bảo mật** | Validate dữ liệu đầu vào (email, mật khẩu, SĐT, ngày hợp lệ), phân quyền RBAC (`Admin` vs `Staff`/`User`), khóa tài khoản sau `N` lần sai. | Lệnh hiển thị giao diện thuần túy (`MessageBox.Show`, `Form.ShowDialog`, binding `DataGridView`). |
+| **Luồng trạng thái** | Chuyển trạng thái đơn hàng (`Pending → Paid → Cancelled`), kiểm tra tồn kho âm, kiểm tra hạn mức mượn sách. | Thuộc tính getter/setter tự động (`public string Name { get; set; }`) không chứa logic xử lý. |
+| **Tầng dữ liệu** | Điều phối dịch vụ (`Service` gọi `IRepository` + `INotifier` bằng Mock `NSubstitute`). | Câu lệnh SQL thuần / Stored Procedure phức tạp (nên kiểm chứng bằng **Integration Test** với DB test riêng). |
+
+### 8.2. Bước 2 — Refactor thực chiến: Trước vs Sau (Tách logic khỏi `btnThanhToan_Click`)
+
+Hầu hết đồ án sinh viên khó viết Unit Test vì nhồi cả UI, công thức tính tiền và `SqlConnection` vào cùng một sự kiện nút bấm. Chỉ cần **tách 2 thành phần nhỏ** (`InvoiceCalculator` và `IInvoiceRepository`), bạn có thể kiểm thử tự động trong **20 ms**:
+
+#### TRƯỚC — Code dính chặt WinForms & SQL (KHÔNG thể Unit Test)
+
+```csharp
+private void btnThanhToan_Click(object sender, EventArgs e)
+{
+    // ❌ Lỗi 1: Dùng double gây sai số tiền tệ; gắn chặt vào TextBox UI
+    double subTotal = double.Parse(txtSubTotal.Text);
+    double discountPct = double.Parse(txtDiscount.Text);
+    double finalAmount = subTotal * (1 - discountPct / 100.0);
+
+    // ❌ Lỗi 2: Mở kết nối SQL Server trực tiếp ngay trong sự kiện nút bấm
+    using var conn = new SqlConnection("Server=.;Database=ShopDb;Trusted_Connection=True;");
+    conn.Open();
+    using var cmd = new SqlCommand("INSERT INTO Invoices(Total) VALUES (@t)", conn);
+    cmd.Parameters.AddWithValue("@t", finalAmount);
+    cmd.ExecuteNonQuery();
+
+    MessageBox.Show($"Đã thanh toán: {finalAmount:N0} VNĐ");
+}
+```
+
+#### SAU — Tách sạch Core + Interface (Chạy Unit Test trong 20 ms với xUnit + `NSubstitute`)
+
+```csharp
+// 1. Trong project *.Core (thuần C#, net10.0)
+public interface IInvoiceRepository
+{
+    Task SaveInvoiceAsync(string orderId, decimal finalAmount, CancellationToken ct = default);
+}
+
+public sealed class InvoiceCalculator
+{
+    public decimal CalculateFinalAmount(decimal subTotal, decimal discountPercent)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(subTotal);
+        if (discountPercent is < 0m or > 100m)
+            throw new ArgumentOutOfRangeException(nameof(discountPercent));
+
+        return Math.Round(subTotal * (1m - discountPercent / 100m), 2, MidpointRounding.AwayFromZero);
+    }
+}
+
+public sealed class CheckoutService(InvoiceCalculator calculator, IInvoiceRepository repo)
+{
+    public async Task<decimal> CheckoutAsync(string orderId, decimal subTotal, decimal discountPercent)
+    {
+        decimal finalAmount = calculator.CalculateFinalAmount(subTotal, discountPercent);
+        await repo.SaveInvoiceAsync(orderId, finalAmount);
+        return finalAmount;
+    }
+}
+
+// 2. Trong project *.Tests (xUnit + NSubstitute — chạy độc lập không cần SQL Server!)
+[Fact]
+public async Task CheckoutAsync_ValidDiscount10Percent_CalculatesAndSavesExactDecimal()
+{
+    // Arrange
+    var repo = Substitute.For<IInvoiceRepository>();
+    var service = new CheckoutService(new InvoiceCalculator(), repo);
+
+    // Act
+    decimal actual = await service.CheckoutAsync("ORD-01", 250_000m, 10m);
+
+    // Assert
+    actual.Should().Be(225_000m);
+    await repo.Received(1).SaveInvoiceAsync("ORD-01", 225_000m, Arg.Any<CancellationToken>());
+}
+```
+
+*(Lúc này `btnThanhToan_Click` chỉ còn 3 dòng: đọc số từ `TextBox`, gọi `await _checkoutService.CheckoutAsync(...)`, và hiện thông báo kết quả.)*
+
+### 8.3. Bước 3 — Bảng 04 Mẫu Kịch bản Test áp dụng ngay cho các đề tài phổ biến trong lớp
+
+| Nhóm đề tài đồ án | Lớp nghiệp vụ gợi ý | Các kịch bản kiểm thử biên cần viết ngay | Kỹ thuật xUnit khuyên dùng |
+| :--- | :--- | :--- | :--- |
+| **1. Quản lý Bán hàng / POS** | `OrderPriceCalculator`, `InventoryService` | • Tổng tiền `decimal` gồm thuế VAT & làm tròn.<br/>• Mã giảm giá biên: `0%`, `100%`, đơn hàng chưa đủ mức tối thiểu (`99.999đ` vs `100.000đ`), mã hết hạn.<br/>• Chặn xuất kho làm tồn kho âm (`stock = 5`, xuất `6` → ném ngoại lệ). | `[Theory]` + `[InlineData]` cho biên giảm giá; `NSubstitute` kiểm tra `SaveOrderAsync` không được gọi khi thiếu hàng. |
+| **2. Quản lý Thư viện / Mượn trả** | `LateFeeCalculator`, `BorrowingService` | • Tiền phạt trễ hạn: trả đúng hạn (`0` ngày → `0đ`), trễ `1` ngày, trễ vượt trần tối đa (ví dụ trần `50.000đ`).<br/>• Chặn độc giả mượn vượt hạn mức tối đa (ví dụ đang giữ `5/5` cuốn).<br/>• Kiểm tra ngày trả nhỏ hơn ngày mượn → ném `ArgumentException`. | `[Theory]` + `[InlineData]` cho số ngày trễ `0, 1, 7, 30`; `[Fact]` kiểm tra ngoại lệ và Mock `IBorrowRepository`. |
+| **3. Quản lý Sinh viên / Điểm số** | `GpaCalculator`, `AcademicStandingEvaluator` | • Tính GPA có trọng số số tín chỉ (tổng tín chỉ `= 0` phải xử lý an toàn, không chia cho 0).<br/>• Mốc biên xếp loại học lực: `4.99` (Kém/Yếu) vs `5.00` (Trung bình), `7.99` (Khá) vs `8.00` (Giỏi).<br/>• Điểm âm (`-0.1`) hoặc lớn hơn `10.0` (`10.1`) → ném `ArgumentOutOfRangeException`. | `[MemberData]` cho danh sách môn học nhiều tín chỉ; `[InlineData]` cho các mốc biên `4.99 / 5.00 / 7.99 / 8.00`. |
+| **4. Đăng nhập / Phân quyền (Mọi đồ án đều có)** | `AuthService`, `PasswordPolicyValidator`, `RbacGuard` | • Khóa tài khoản đúng tại lần nhập sai thứ `N` (thử sai `4/5` chưa khóa, sai `5/5` tự khóa).<br/>• Chặn leo thang quyền: vai trò `User`/`Staff` gọi chức năng `Admin` → ném `UnauthorizedAccessException`.<br/>• Chính sách mật khẩu: `< 8` ký tự, thiếu chữ hoa/số, chứa khoảng trắng đầu/cuối hoặc `\0`. | `[InlineData]` cho mật khẩu & vai trò; `NSubstitute` giả lập `IUserRepository` kiểm chứng đếm số lần sai và không cấp phiên đăng nhập. |
+
+### 8.4. Bước 4 — Checklist 06 sai lầm "chết người" sinh viên hay mắc khi viết Unit Test
+
+| STT | Sai lầm phổ biến | Hậu quả thực tế khi bảo vệ đồ án | Cách khắc phục chuẩn |
+| :-: | :--- | :--- | :--- |
+| **1** | **Dùng `double` / `float` tính tiền tệ hoặc điểm số** | Lệch số thập phân (`0.1 + 0.2 = 0.30000000000000004`), so sánh bằng (`Assert.Equal`) thất bại bất ngờ. | Bắt buộc dùng `decimal` + `Math.Round(..., MidpointRounding.AwayFromZero)` cho mọi phép tính tài chính. |
+| **2** | **Gọi SQL Server thật trong Unit Test** | Test chạy chậm, phụ thuộc máy cài đúng chuỗi kết nối, làm rác dữ liệu thật và hỏng ngay trên GitHub Actions CI. | Trừu tượng hóa truy cập dữ liệu qua `I*Repository` và thay bằng `Substitute.For<I*Repository>()` trong Unit Test. |
+| **3** | **Viết 1 hàm test kiểm tra 5 kịch bản cùng lúc** | Khi test đỏ không biết lỗi nằm ở công thức, bước lưu DB hay bước gửi cảnh báo; khó bảo trì. | Mỗi test chỉ kiểm chứng **1 hành vi / 1 kịch bản cụ thể** theo đúng mẫu AAA và đặt tên `Method_Scenario_ExpectedResult`. |
+| **4** | **Chỉ test trường hợp đẹp ("happy path"), quên giá trị biên** | Bỏ sót lỗi lệch dấu `>=` / `>`, chia cho `0`, chuỗi `null`/rỗng, số âm hoặc ký tự đặc biệt (`\0`, Zero-Width). | Luôn test đủ 3 điểm quanh mỗi ngưỡng: `biên - 1`, `đúng biên`, `biên + 1` cùng các trường hợp `null`/âm. |
+| **5** | **Dùng biến `static` lưu trạng thái chung giữa các test** | Gây *flaky test* (chạy riêng thì xanh, chạy cả bộ song song trong xUnit lại báo đỏ ngẫu nhiên). | Tận dụng cơ chế tạo instance mới mỗi test của xUnit; tài nguyên dùng chung chỉ đặt ở `IClassFixture` dạng chỉ đọc. |
+| **6** | **Chạy lấy thành tích Coverage cao nhưng thiếu `Assert` chất lượng** | Báo cáo Coverage đạt 95–100% nhưng không có khẳng định chặt (hoặc bỏ quên kiểm tra tham số ngoại lệ/Mock), lỗi vẫn lọt qua. | Mỗi test phải khẳng định rõ giá trị trả về, tên tham số ngoại lệ (`WithParameterName`) và số lần gọi Mock (`Received(1)` / `DidNotReceive`). |
+
+---
+
+## Phần 9 — Phiếu Tự Kiểm Đánh giá Chất lượng Kiểm thử cho Nhóm Đồ án (QA Readiness Scorecard)
+
+Trước ngày nộp hoặc bảo vệ đồ án môn học, các nhóm có thể dùng bảng chấm điểm **10 tiêu chí định lượng (thang 100 điểm)** dưới đây để tự rà soát mức độ sẵn sàng về chất lượng phần mềm:
+
+| STT | Tiêu chí đánh giá chất lượng kiểm thử | Cách kiểm chứng nhanh | Điểm | Tự chấm |
+| :-: | :--- | :--- | :-: | :-: |
+| **1** | **Biên dịch sạch Release (0 Errors, 0 Warnings)** | Chạy `dotnet build -c Release` không phát sinh cảnh báo biên dịch hay analyzer. | 10 | `[  ]` |
+| **2** | **Tách 100% logic nghiệp vụ lõi khỏi Form WinForms** | Các công thức, validate và quy tắc xử lý nằm trong thư viện `*.Core`, không nằm trong `Button_Click`. | 10 | `[  ]` |
+| **3** | **Độ chính xác kiểu `decimal` cho mọi phép tính tiền tệ** | Không dùng `float`/`double` cho giá, thuế, chiết khấu, ngân sách; có test kiểm chứng làm tròn. | 10 | `[  ]` |
+| **4** | **Quy ước đặt tên & cấu trúc AAA nhất quán** | Toàn bộ test tuân thủ `Method_Scenario_ExpectedResult` và phân tách rõ Arrange – Act – Assert. | 10 | `[  ]` |
+| **5** | **Phủ đầy đủ giá trị biên & ngoại lệ bằng `[Theory]`** | Có kiểm thử các điểm biên (`0`, âm, `null`, rỗng, `-1 / == / +1` quanh ngưỡng) với `[InlineData]`/`[MemberData]`. | 10 | `[  ]` |
+| **6** | **Cô lập hoàn toàn CSDL & dịch vụ ngoài bằng Mock** | Không mở `SqlConnection` hay gọi API thật trong Unit Test; dùng Interface + `NSubstitute` kiểm chứng tương tác. | 10 | `[  ]` |
+| **7** | **Tốc độ & tính độc lập 100% (Chạy offline không flaky)** | Chạy `dotnet test` liên tiếp 3 lần không cần Internet/SQL Server đều Pass 100% trong vài giây. | 10 | `[  ]` |
+| **8** | **Line Coverage tầng nghiệp vụ lõi đạt `>= 80%`** | Đo bằng `coverlet.collector` + `reportgenerator`; các lớp tính toán trọng yếu ưu tiên đạt `>= 90%`. | 10 | `[  ]` |
+| **9** | **Tự động hóa CI trên GitHub Actions** | Có workflow `.github/workflows/*.yml` tự build & chạy `dotnet test` xanh trên mỗi lần `push` / Pull Request. | 10 | `[  ]` |
+| **10** | **Kiểm chứng thực chiến bằng ít nhất 1 kịch bản Red → Green** | Thử tạo 1 lỗi biên nhỏ trong code chính và xác nhận bộ test lập tức bắt sống báo RED trước khi khôi phục. | 10 | `[  ]` |
+| | **TỔNG ĐIỂM SẴN SÀNG BẢO VỆ ĐỒ ÁN** | | **100** | **___ / 100** |
+
+### Thang xếp loại khuyến nghị
+- **85 – 100 điểm (Xuất sắc — Sẵn sàng bảo vệ):** Bộ kiểm thử đạt chuẩn kỹ nghệ, tự tin trình diễn Live Demo Red–Green và báo cáo Coverage trước hội đồng.
+- **70 – 84 điểm (Đạt chuẩn):** Nền tảng kiểm thử tốt; nên bổ sung thêm GitHub Actions CI hoặc phủ thêm vài test biên còn thiếu.
+- **Dưới 70 điểm (Cần củng cố):** Ưu tiên tách ngay công thức nghiệp vụ ra khỏi Form WinForms, thay `double` bằng `decimal` và bổ sung test cho giá trị biên trước ngày bảo vệ.
+
+---
+
+### Tự thực hành ngay tại nhà trong 3 dòng lệnh
+
+```powershell
+git clone https://github.com/vohthanh613-prog/xunit-csharp-dotnet-demo.git
+cd xunit-csharp-dotnet-demo
+dotnet test XUnitDemo.sln -c Release --verbosity normal
+```

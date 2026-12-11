@@ -105,9 +105,9 @@ Từ nền tảng kỹ thuật trình bày trong kho demo này, Nhóm 3 mở r�
 
 - **Quy mô kiểm thử:** **733/733 Unit & Integration Tests** đạt **100% Pass** liên tục qua **60 chu kỳ kiểm định** trong quá trình phát triển và tái cấu trúc.
 - **03 lỗi ẩn thực tế nghiêm trọng đã được xUnit phát hiện sớm trước khi phát hành:**
-  1. **SQL Zero-Width Unicode bypass:** Ký tự vô hình Zero-Width (`\u200B`, `\u200C`, `\u200D`, `\uFEFF`) xen giữa từ khóa nhạy cảm khiến bộ kiểm tra chuỗi bị vượt qua — bộ `[Theory]` Unicode biên giúp phát hiện và bổ sung bước chuẩn hóa loại bỏ ký tự ẩn.
-  2. **Null-byte (`\0`) trong PBKDF2:** Mật khẩu chứa `\0` tiềm ẩn rủi ro cắt ngắn chuỗi/giảm entropy khi dẫn xuất khóa PBKDF2 — test biên với `"Abcd1234\0"` (tái hiện trong `PasswordPolicyValidator`) đã khóa chặt ngay từ cổng kiểm duyệt mật khẩu.
-  3. **Lỗi điều kiện `Timeout.InfiniteTimeSpan` ở Timer tự xóa Clipboard 30s:** Sai lệch điều kiện đặt lại/hủy one-shot timer khiến API Key không được xóa đúng hạn sau 30 giây khi sao chép liên tiếp — Unit Test cô lập lịch trình Timer phát hiện lỗi ngay trong vài mili-giây.
+  1. **SQL Server Zero-Width Unicode Collation Bypass:** Chuỗi tên đăng nhập chèn ký tự vô hình Zero-Width (`\u200B`) hoặc emoji bị SQL Server Collation bỏ qua khi so khớp, dẫn tới khớp nhầm dòng tài khoản `admin` — bộ `[Theory]` fuzzing Unicode bắt sống lỗi này, khắc phục bằng kiểm tra ký tự điều khiển + đối chiếu chặt `StringComparison.OrdinalIgnoreCase` ở tầng C#.
+  2. **Ký tự Null-byte (`\0`) trong hàm băm PBKDF2:** Mật khẩu chứa `\0` có nguy cơ làm lệch xử lý chuỗi ở biên mã hóa — test biên `"Abcd1234\0"` bắt lỗi ngay, khắc phục bằng chặn triệt để `\0` qua `PasswordPolicyValidator` và dùng `Encoding.UTF8.GetBytes` nhất quán.
+  3. **Lỗi điều kiện `Timeout.InfiniteTimeSpan` ở Timer tự xóa Clipboard 30s:** Do hằng `Timeout.InfiniteTimeSpan` có giá trị `-1ms`, điều kiện `effectiveDelay < Timeout.InfiniteTimeSpan` luôn trả về `false` khiến bộ đếm tự xóa API Key khỏi Clipboard sau 30 giây không bao giờ được kích hoạt — Unit Test cô lập Timer bắt lỗi trong vài mili-giây, sửa chuẩn thành `effectiveDelay > TimeSpan.Zero && effectiveDelay != Timeout.InfiniteTimeSpan`.
 
 ---
 
@@ -126,7 +126,7 @@ Mỗi lần `push` hoặc mở `pull_request` vào nhánh `main` (hoặc chạy 
 
 | Tài liệu | Định dạng | Mô tả nội dung |
 | :--- | :---: | :--- |
-| [**Hướng dẫn Thực hành xUnit (.NET 10)**](docs/Huong_Dan_Thuc_Hanh_xUnit.pdf) | PDF (11 trang) | Tài liệu chuẩn học thuật nộp giảng viên & chia sẻ lớp: cài đặt CLI, AAA, `[Theory]`, Fixture, `NSubstitute`, Code Coverage, CI & Case Study `AiApiCostManager` ([bản Markdown](docs/Huong_Dan_Thuc_Hanh_xUnit.md)) |
+| [**Cẩm nang Thực chiến & Hướng dẫn Thực hành xUnit (.NET 10)**](docs/Huong_Dan_Thuc_Hanh_xUnit.pdf) | PDF (16 trang) | Tài liệu chuẩn khoa học gắn Mã QR trên Slide: 7 phần thực hành xUnit + CI + Case Study `AiApiCostManager`, kèm **Phần 8** (4 bước đưa Unit Test vào mọi đồ án WinForms, 4 mẫu đề tài, 6 sai lầm) & **Phần 9** (Phiếu tự chấm QA Readiness Scorecard 100 điểm) ([bản Markdown](docs/Huong_Dan_Thuc_Hanh_xUnit.md)) |
 | [**Kịch bản Quay Video & Live Demo (6p45s)**](docs/Kich_Ban_Quay_Video_Demo.md) | Markdown | Kịch bản chi tiết 6 phân đoạn (5 cột: mốc thời gian, cảnh quay, lệnh gõ, kết quả, lời đọc mẫu) + phương án dự phòng sự cố |
 | [**Bộ 15 Câu hỏi Q&A Phản biện dự kiến**](docs/Bo_Cau_Hoi_QA_Du_Kien.md) | Markdown | 15 câu hỏi trọng tâm kèm đáp án ngắn gọn và phân công trực trả lời cho từng thành viên Nhóm 3 |
 
