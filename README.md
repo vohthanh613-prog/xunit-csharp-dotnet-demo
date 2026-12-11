@@ -126,7 +126,7 @@ Mỗi lần `push` hoặc mở `pull_request` vào nhánh `main` (hoặc chạy 
 
 | Tài liệu | Định dạng | Mô tả nội dung |
 | :--- | :---: | :--- |
-| [**Bộ Slide Thuyết trình Chuyên đề 10 (20 trang)**](slides/Thuyet_Trinh_ChuyenDe10_UnitTest_xUnit_Nhom3.pptx) | PowerPoint (`.pptx`) | Bộ slide 16:9 nhận diện HUTECH + VJIT, kèm 3 mã QR thật (Video YouTube, PDF 16 trang, GitHub Repo), ảnh chụp thật CI/VS/PowerShell/Coverage & Speaker Notes chi tiết 25–30 phút |
+| [**Bộ Slide Thuyết trình Chuyên đề 10 (24 trang)**](slides/Thuyet_Trinh_ChuyenDe10_UnitTest_xUnit_Nhom3.pptx) | PowerPoint (`.pptx`) | Bộ slide 16:9 nhận diện HUTECH + VJIT, kèm 3 mã QR thật (Video YouTube, PDF 16 trang, GitHub Repo), ảnh chụp thật CI/VS/PowerShell/Coverage & Speaker Notes chi tiết 25–30 phút |
 | [**Cẩm nang Thực chiến & Hướng dẫn Thực hành xUnit (.NET 10)**](docs/Huong_Dan_Thuc_Hanh_xUnit.pdf) | PDF (16 trang) | Tài liệu chuẩn khoa học gắn Mã QR trên Slide: 7 phần thực hành xUnit + CI + Case Study `AiApiCostManager`, kèm **Phần 8** (4 bước đưa Unit Test vào mọi đồ án WinForms, 4 mẫu đề tài, 6 sai lầm) & **Phần 9** (Phiếu tự chấm QA Readiness Scorecard 100 điểm) ([bản Markdown](docs/Huong_Dan_Thuc_Hanh_xUnit.md)) |
 | [**Kịch bản Quay Video & Live Demo (6p45s)**](docs/Kich_Ban_Quay_Video_Demo.md) | Markdown | Kịch bản chi tiết 6 phân đoạn (5 cột: mốc thời gian, cảnh quay, lệnh gõ, kết quả, lời đọc mẫu) + phương án dự phòng sự cố |
 | [**Bộ 15 Câu hỏi Q&A Phản biện dự kiến**](docs/Bo_Cau_Hoi_QA_Du_Kien.md) | Markdown | 15 câu hỏi trọng tâm kèm đáp án ngắn gọn và phân công trực trả lời cho từng thành viên Nhóm 3 |
