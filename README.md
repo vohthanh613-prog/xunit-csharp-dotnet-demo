@@ -7,9 +7,9 @@
 ![Line Coverage](https://img.shields.io/badge/Line%20Coverage-97.3%25-059669)
 ![Branch Coverage](https://img.shields.io/badge/Branch%20Coverage-90.3%25-1D4ED8)
 
-> **Seminar Giữa kỳ** — Học phần **Lập trình trên Môi trường Windows**  
-> **Giảng viên hướng dẫn:** ThS. Dương Thành Phết  
-> **Thực hiện:** Nhóm 3 — Đại học Công nghệ TP.HCM (HUTECH)
+> **Seminar Giữa kỳ** — Học phần **Lập trình trên Môi trường Windows** — Chuyên đề 10  
+> **Giảng viên hướng dẫn:** ThS. Dương Thành Phết (Khoa CNTT — HUTECH)  
+> **Nhóm thực hiện:** **Nhóm 3** — Huỳnh Hải Đăng (`24800600221`), Châu Hoàng Tuấn (`24800601031`), Nguyễn Tấn Lộc (`24800600569`), Võ Hoàng Thành (`24800600901`)
 
 ---
 
@@ -103,11 +103,11 @@ Nhóm chuẩn bị sẵn script PowerShell [`scripts/Run-RedGreenDemo.ps1`](scri
 
 Từ nền tảng kỹ thuật trình bày trong kho demo này, Nhóm 3 mở rộng và áp dụng xUnit vào đồ án ứng dụng Windows **AiApiCostManager** (quản lý chi phí API AI đa nhà cung cấp):
 
-- **Quy mô kiểm thử:** **733 Unit & Integration Tests** đạt **100% Pass** liên tục qua **60 chu kỳ kiểm định** trong quá trình phát triển và tái cấu trúc.
-- **3 lỗi thực tế nghiêm trọng đã được xUnit phát hiện sớm trước khi phát hành:**
-  1. **Sai lệch tính chi phí prompt cache ở vùng biên `MinCacheTokens`:** Nhờ bộ `[MemberData]` kiểm tra ngưỡng `-1 / == / +1`, nhóm phát hiện lỗi áp dụng nhầm hệ số giảm giá cache đọc khi tổng token cache chưa chạm ngưỡng tối thiểu của nhà cung cấp.
-  2. **Trượt mốc cảnh báo ngân sách tại đúng `80.00%` và `100.00%`:** Bộ `[InlineData]` biên phát hiện lỗi so sánh `>` thay vì `>=` khiến cảnh báo bị bỏ sót đúng tại ngưỡng kích hoạt.
-  3. **Rò rỉ cảnh báo giả khi giao dịch lưu DB thất bại:** Bộ test Mocking với `NSubstitute` đảm bảo khi tầng Repository ném ngoại lệ kết nối, hệ thống tuyệt đối không gửi thông báo cảnh báo sai cho người dùng.
+- **Quy mô kiểm thử:** **733/733 Unit & Integration Tests** đạt **100% Pass** liên tục qua **60 chu kỳ kiểm định** trong quá trình phát triển và tái cấu trúc.
+- **03 lỗi ẩn thực tế nghiêm trọng đã được xUnit phát hiện sớm trước khi phát hành:**
+  1. **SQL Zero-Width Unicode bypass:** Ký tự vô hình Zero-Width (`\u200B`, `\u200C`, `\u200D`, `\uFEFF`) xen giữa từ khóa nhạy cảm khiến bộ kiểm tra chuỗi bị vượt qua — bộ `[Theory]` Unicode biên giúp phát hiện và bổ sung bước chuẩn hóa loại bỏ ký tự ẩn.
+  2. **Null-byte (`\0`) trong PBKDF2:** Mật khẩu chứa `\0` tiềm ẩn rủi ro cắt ngắn chuỗi/giảm entropy khi dẫn xuất khóa PBKDF2 — test biên với `"Abcd1234\0"` (tái hiện trong `PasswordPolicyValidator`) đã khóa chặt ngay từ cổng kiểm duyệt mật khẩu.
+  3. **Lỗi điều kiện `Timeout.InfiniteTimeSpan` ở Timer tự xóa Clipboard 30s:** Sai lệch điều kiện đặt lại/hủy one-shot timer khiến API Key không được xóa đúng hạn sau 30 giây khi sao chép liên tiếp — Unit Test cô lập lịch trình Timer phát hiện lỗi ngay trong vài mili-giây.
 
 ---
 
@@ -122,8 +122,18 @@ Mỗi lần `push` hoặc mở `pull_request` vào nhánh `main` (hoặc chạy 
 
 ---
 
-## 8. Video Demo
+## 8. Bộ Tài liệu Hướng dẫn, Kịch bản Demo & Q&A Phản biện
 
-> **Trạng thái:** Đang cập nhật — Nhóm sẽ gắn liên kết video demo thực tế (`Run-RedGreenDemo.ps1` + GitHub Actions CI) ngay sau khi hoàn tất ghi hình.
+| Tài liệu | Định dạng | Mô tả nội dung |
+| :--- | :---: | :--- |
+| [**Hướng dẫn Thực hành xUnit (.NET 10)**](docs/Huong_Dan_Thuc_Hanh_xUnit.pdf) | PDF (11 trang) | Tài liệu chuẩn học thuật nộp giảng viên & chia sẻ lớp: cài đặt CLI, AAA, `[Theory]`, Fixture, `NSubstitute`, Code Coverage, CI & Case Study `AiApiCostManager` ([bản Markdown](docs/Huong_Dan_Thuc_Hanh_xUnit.md)) |
+| [**Kịch bản Quay Video & Live Demo (6p45s)**](docs/Kich_Ban_Quay_Video_Demo.md) | Markdown | Kịch bản chi tiết 6 phân đoạn (5 cột: mốc thời gian, cảnh quay, lệnh gõ, kết quả, lời đọc mẫu) + phương án dự phòng sự cố |
+| [**Bộ 15 Câu hỏi Q&A Phản biện dự kiến**](docs/Bo_Cau_Hoi_QA_Du_Kien.md) | Markdown | 15 câu hỏi trọng tâm kèm đáp án ngắn gọn và phân công trực trả lời cho từng thành viên Nhóm 3 |
+
+---
+
+## 9. Video Demo
+
+> **Trạng thái:** Đang cập nhật — Nhóm sẽ gắn liên kết video demo thực tế (`Run-RedGreenDemo.ps1` + GitHub Actions CI) ngay sau khi hoàn tất ghi hình theo [`docs/Kich_Ban_Quay_Video_Demo.md`](docs/Kich_Ban_Quay_Video_Demo.md).
 >
 > - **Link Video Demo (YouTube / Google Drive):** _[Sẽ cập nhật sau khi quay xong]_
