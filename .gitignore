@@ -24,9 +24,10 @@ bld/
 *.userprefs
 .idea/
 
-# Test & Coverage artifacts
+# Test, Coverage & Video Demo artifacts
 TestResults/
 coverage-report/
+video-output/
 *.trx
 *.coverage
 *.coveragexml
